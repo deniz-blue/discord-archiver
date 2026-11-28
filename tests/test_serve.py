@@ -64,6 +64,12 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(answer.status, 200)
         return json.loads(INPUT_SCRIPT.search(body.decode())[1])
 
+    def save_media(self, url, content, suffix):
+        scratch = self.root / "scratch"
+        scratch.write_bytes(content)
+        sha, relative = MediaStore(self.root).place(scratch, suffix)
+        MediaStore(self.root).record([{"url": url, "status": "saved", "sha256": sha, "file": relative}])
+
     def test_channel_list_puts_threads_under_their_channel_and_dms_last(self):
         answer, body = self.get("/")
         page = body.decode()
@@ -84,16 +90,27 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(data["context"]["channels"]["2"], {"id": "2", "name": "art"})
 
     def test_archived_media_is_linked_locally_and_unarchived_media_is_left_alone(self):
-        scratch = self.root / "scratch"
-        scratch.write_bytes(b"png bytes")
-        sha, relative = MediaStore(self.root).place(scratch, ".png")
-        MediaStore(self.root).record([{"url": "https://cdn/x.png", "status": "saved", "sha256": sha, "file": relative}])
+        self.save_media("https://cdn/x.png", b"png bytes", ".png")
+        relative = MediaStore(self.root).file_of("https://cdn/x.png").relative_to(self.root).as_posix()
         append_jsonl(self.archive.channel_file("1", "messages.jsonl"),
                      [message(1, "", attachments=["https://cdn/x.png?ex=1", "https://cdn/gone.png"])])
         urls = [a["url"] for a in self.renderer_input("/channels/1")["messages"][0]["attachments"]]
         self.assertEqual(urls, [f"http://127.0.0.1:{self.port}/{relative}", "https://cdn/gone.png"])
         answer, body = self.get(f"/{relative}")
         self.assertEqual((answer.status, answer.getheader("Content-Type"), body), (200, "image/png", b"png bytes"))
+
+    def test_avatars_emoji_and_stickers_saved_by_sync_are_served_at_cdn_paths(self):
+        self.save_media("https://cdn.discordapp.com/avatars/7/a_77.gif", b"avatar", ".gif")
+        self.save_media("https://cdn.discordapp.com/emojis/42.webp", b"emoji", ".webp")
+        self.save_media("https://media.discordapp.net/stickers/9.png", b"sticker", ".png")
+        for path, content_type, body in [("avatars/7/a_77.gif", "image/gif", b"avatar"),
+                                         ("emojis/42.webp", "image/webp", b"emoji"),
+                                         ("stickers/9.png", "image/png", b"sticker")]:
+            answer, served = self.get(f"/discord-images/{path}")
+            self.assertEqual((answer.status, answer.getheader("Content-Type"), served), (200, content_type, body))
+        for path in ["avatars/7/a_78.gif", "emojis/43.webp", "emojis/42.png", "avatars/7/../../media.jsonl",
+                     "guilds/100/users/7/avatars/88.png"]:
+            self.assertEqual(self.get(f"/discord-images/{path}")[0].status, 404, path)
 
     def test_a_channel_opens_on_its_newest_page(self):
         self.server.shutdown()

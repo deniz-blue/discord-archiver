@@ -6,6 +6,7 @@ Keeps Discord channels, threads and server settings as raw API data. Read-only, 
 DISCORD_TOKEN=… discord-archiver sync [--no-media] [--recheck-days N] ID…
 ```
 - IDs are channels, threads or guilds; a guild means every channel the bot can read
+- media covers attachments, embed images, stickers, avatars of authors and replied-to authors, and custom emoji in text and reactions
 - a channel brings its threads, active and archived
 - fetches what's new since the last run, and the last 3 days again for edits and deletions
 
@@ -19,7 +20,7 @@ discord-archiver serve [--port N] [--renderer DIST]
 ```
 - shows the archive at http://127.0.0.1:8000: every channel, thread and DM, 100 messages a page, newest last
 - messages are drawn by [discord-message-renderer](https://github.com/deniz-blue/discord-message-renderer) from a local build: run `pnpm build` in its repo, then pass its `dist` folder or set `$DISCORD_MESSAGE_RENDERER`
-- the browser loads nothing from outside 127.0.0.1: attachments and embed images come from `media/`; avatars, emoji, stickers and web fonts don't show
+- the browser loads nothing from outside 127.0.0.1: attachments, embed images, avatars, custom emoji and stickers come from `media/`; Unicode emoji don't show
 - edited messages show "(edited)", deleted ones get a line saying when the deletion was noticed
 
 ## The archive
@@ -39,7 +40,7 @@ guilds/<id>/
 dms/<user id>-<user id>/
                         a DM, laid out like a channel
 media/<aa>/<sha256>.<ext>
-                        attachments, embed images and stickers, one file per content
+                        attachments, embed images, stickers, avatars and custom emoji, one file per content
 media.jsonl             {url, status, sha256, file} per URL, without its expiring query
 ```
 

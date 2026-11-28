@@ -1,3 +1,4 @@
+import hashlib
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -73,7 +74,7 @@ class ArchiverTest(unittest.TestCase):
 
         def download(url, suffix):
             self.downloads.append(url)
-            scratch = self.root / "scratch"
+            scratch = self.root / "scratch" / hashlib.sha1(url.encode()).hexdigest()
             scratch.parent.mkdir(parents=True, exist_ok=True)
             scratch.write_bytes(url_key(url).encode())
             sha, relative = self.media.place(scratch, suffix)
@@ -138,6 +139,24 @@ class ArchiverTest(unittest.TestCase):
         self.sync(GUILD)
         self.assertIn("messages 2", self.discord.calls)
         self.assertNotIn("messages 3", self.discord.calls)
+
+    def test_avatars_and_custom_emoji_are_saved_once(self):
+        self.discord.add_channel("1")
+        author = {"id": "7", "username": "kit", "avatar": "a_77"}
+        first = dict(message(2, "hi <:blob:42>"), author=author, member={"avatar": "88"},
+                     reactions=[{"emoji": {"id": "43", "name": "dance", "animated": True}, "count": 2},
+                                {"emoji": {"id": None, "name": "👍"}, "count": 1}])
+        plain = dict(message(2, "<a:dance:43>", 1), author={"id": str(5 << 22), "username": "new", "avatar": None})
+        self.discord.post("1", first, plain)
+        self.sync("1")
+        self.discord.post("1", dict(message(0, "again <:blob:42>"), author=author, member={"avatar": "88"}))
+        self.sync("1")
+
+        cdn = "https://cdn.discordapp.com"
+        self.assertCountEqual([url_key(url) for url in self.downloads], [
+            f"{cdn}/avatars/7/a_77.gif", f"{cdn}/guilds/{GUILD}/users/7/avatars/88.png",
+            f"{cdn}/emojis/42.webp", f"{cdn}/emojis/43.gif", f"{cdn}/embed/avatars/5.png"])
+        self.assertTrue(self.media.file_of(f"{cdn}/emojis/42.webp").is_file())
 
     def test_a_dm_is_kept_under_both_user_ids_in_order(self):
         self.discord.channels["50"] = {"id": "50", "type": 1, "recipients": [{"id": "12"}], "last_message_id": None}

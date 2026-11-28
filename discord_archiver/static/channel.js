@@ -9,7 +9,7 @@ addEventListener("message", (event) => {
 		frame.contentWindow.postMessage({
 			type: "discord-message-renderer:render",
 			input: { ...input, context: { ...input.context, timeZone } },
-			options: { theme: "ash" },
+			options: { theme: "ash", imageBaseUrl: "/discord-images" },
 		}, location.origin);
 	}
 	if (event.data?.type === "discord-message-renderer:height") {

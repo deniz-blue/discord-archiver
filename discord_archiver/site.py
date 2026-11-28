@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from .cdn import source_url_of_image_path
 from .channel_index import channel_label, channel_sections
 from .html_pages import channel_list_page, channel_page
 from .renderer_input import current_messages, page_count, page_of, renderer_input, requested_page, with_local_media
@@ -13,6 +14,7 @@ from .store import Archive, MediaStore
 STATIC = Path(__file__).parent / "static"
 CHANNEL_PATH = re.compile(r"/channels/(\d+)")
 MEDIA_PATH = re.compile(r"/media/([0-9a-f]{2})/(\1[0-9a-f]{62}\.[a-z0-9]{1,6})")
+IMAGE_BASE = "/discord-images/"
 RENDERER_PATH = re.compile(r"embed\.html|assets/[\w.-]+")
 
 
@@ -40,6 +42,7 @@ class ArchiveSite:
     def __init__(self, root, renderer_dir, page_size=100, clock=lambda: datetime.now(timezone.utc)):
         self.root = Path(root)
         self.archive = Archive(self.root)
+        self.media = MediaStore(self.root)
         self.renderer_dir = Path(renderer_dir)
         self.page_size = page_size
         self.clock = clock
@@ -54,6 +57,8 @@ class ArchiveSite:
             return self.channel(match[1], parse_qs(parts.query).get("page", [""])[0], origin)
         if match := MEDIA_PATH.fullmatch(parts.path):
             return file_response(self.root / "media" / match[1] / match[2])
+        if parts.path.startswith(IMAGE_BASE):
+            return self.image(parts.path.removeprefix(IMAGE_BASE))
         if RENDERER_PATH.fullmatch(parts.path[1:]):
             return file_response(self.renderer_dir / parts.path[1:])
         return NOT_FOUND
@@ -65,10 +70,16 @@ class ArchiveSite:
                  for guild_id in guild_ids}
         return html_response(channel_list_page(channel_sections(channels, names)))
 
+    def image(self, path):
+        url = source_url_of_image_path(path)
+        self.media.read_new_index_rows()
+        file = self.media.file_of(url) if url else None
+        return file_response(file) if file else NOT_FOUND
+
     def local_url_maker(self, origin):
-        media = MediaStore(self.root)
+        self.media.read_new_index_rows()
         def local_url_of(url):
-            path = media.file_of(url)
+            path = self.media.file_of(url)
             return f"{origin}/{path.relative_to(self.root).as_posix()}" if path else None
         return local_url_of
 

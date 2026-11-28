@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import shutil
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -174,7 +175,21 @@ class MediaStore:
     def __init__(self, root):
         self.root = Path(root)
         self.index_path = self.root / "media.jsonl"
-        self.index = {row["url"]: row for row in read_jsonl(self.index_path)}
+        self.index = {}
+        self.index_read_up_to = 0
+        self.index_lock = threading.Lock()
+        self.read_new_index_rows()
+
+    def read_new_index_rows(self):
+        if not self.index_path.exists():
+            return
+        with self.index_lock, open(self.index_path, "rb") as lines:
+            lines.seek(self.index_read_up_to)
+            while (line := lines.readline()).endswith(b"\n"):
+                if line.strip():
+                    row = json.loads(line)
+                    self.index[row["url"]] = row
+                self.index_read_up_to = lines.tell()
 
     def has(self, url):
         return self.index.get(url_key(url), {}).get("status") == "saved"

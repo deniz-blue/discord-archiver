@@ -1,15 +1,17 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+from .cdn import avatar_url, custom_emoji_of, emoji_url, member_avatar_url, people_of, sticker_suffix, sticker_url
 from .channel_index import THREAD_TYPES
 from .discord import DiscordError, snowflake_at
 from .store import message_version
 
 MESSAGE_CHANNEL_TYPES = {0, 1, 2, 3, 5, 13} | THREAD_TYPES
 THREAD_PARENT_TYPES = {0, 5, 15, 16}
+IMAGE_SIZE = "?size=128"
 
 
-def media_of(message):
+def media_of(message, guild_id=None):
     for attachment in message.get("attachments", []):
         yield attachment["url"], ".bin"
     for embed in message.get("embeds", []):
@@ -19,8 +21,13 @@ def media_of(message):
             if url and url.startswith("http"):
                 yield url, ".bin"
     for sticker in message.get("sticker_items", []):
-        suffix = {1: ".png", 2: ".png", 3: ".json", 4: ".gif"}.get(sticker.get("format_type"), ".png")
-        yield f"https://media.discordapp.net/stickers/{sticker['id']}{suffix}", suffix
+        yield sticker_url(sticker), sticker_suffix(sticker)
+    for user, member in people_of(message):
+        for url in (avatar_url(user), member_avatar_url(guild_id, user, member)):
+            if url:
+                yield url + IMAGE_SIZE, ".png"
+    for emoji_id, animated in custom_emoji_of(message):
+        yield emoji_url(emoji_id, animated) + IMAGE_SIZE, ".png"
 
 
 class Syncer:
@@ -99,7 +106,7 @@ class Syncer:
         noticed = self.now.isoformat()
         gone = sorted((key for key in recent if int(key) > self.window_start and key not in fetched
                        and key not in already_deleted), key=int)
-        downloaded = self.download_media(new)
+        downloaded = self.download_media(new, channel.get("guild_id"))
         self.archive.append_messages(channel_id, new)
         self.archive.append_deleted(channel_id, [{"id": key, "noticed": noticed} for key in gone])
         if channel["type"] in THREAD_TYPES and (new or not state):
@@ -120,12 +127,12 @@ class Syncer:
             if error.status != 403:
                 raise
 
-    def download_media(self, messages):
+    def download_media(self, messages, guild_id):
         if not self.with_media:
             return 0
         wanted = {}
         for message in messages:
-            for url, suffix in media_of(message):
+            for url, suffix in media_of(message, guild_id):
                 if not self.media.has(url):
                     wanted.setdefault(url, suffix)
         with ThreadPoolExecutor(6) as pool:
