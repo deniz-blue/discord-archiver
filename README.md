@@ -1,0 +1,40 @@
+# discord-archiver
+
+Keeps Discord channels, threads and server settings as raw API data. Read-only, Python's standard library only.
+
+```
+DISCORD_TOKEN=… discord-archiver sync [--no-media] [--recheck-days N] ID…
+```
+- IDs are channels, threads or guilds; a guild means every channel the bot can read
+- a channel brings its threads, active and archived
+- fetches what's new since the last run, and the last 3 days again for edits and deletions
+
+```
+DISCORD_TOKEN=… discord-archiver snapshot-settings GUILD_ID…
+```
+- saves the guild, channels, roles, AutoMod, onboarding and the rest, one file each
+
+## The archive
+
+`$DISCORD_ARCHIVE`, else `$XDG_DATA_HOME/discord-archiver`. Files are only appended to or added.
+
+```
+guilds/<id>/
+  channels/<id>/
+    channel.jsonl       the channel, again when anything but its counters changes
+    messages.jsonl      every message, again when it changes; the last line is current
+    deleted.jsonl       {id, noticed} per message that disappeared
+    members.json        a thread's members
+    state.json          where the next sync starts
+  settings/<YYYY-MM-DD-HHMM>/
+    <part>.json         or <part>.error where Discord refused
+dms/<user id>-<user id>/
+                        a DM, laid out like a channel
+media/<aa>/<sha256>.<ext>
+                        attachments, embed images and stickers, one file per content
+media.jsonl             {url, status, sha256, file} per URL, without its expiring query
+```
+
+- a message gets a new line when its text, edit time, pin, flags, attachments or embed count change; reactions don't count
+
+Tests: `python3 -m unittest tests/test_archiver.py`
