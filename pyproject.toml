@@ -16,3 +16,6 @@ discord-archiver = "discord_archiver.cli:main"
 
 [tool.setuptools]
 packages = ["discord_archiver"]
+
+[tool.setuptools.package-data]
+discord_archiver = ["static/*"]

@@ -14,6 +14,14 @@ DISCORD_TOKEN=… discord-archiver snapshot-settings GUILD_ID…
 ```
 - saves the guild, channels, roles, AutoMod, onboarding and the rest, one file each
 
+```
+discord-archiver serve [--port N] [--renderer DIST]
+```
+- shows the archive at http://127.0.0.1:8000: every channel, thread and DM, 100 messages a page, newest last
+- messages are drawn by [discord-message-renderer](https://github.com/deniz-blue/discord-message-renderer) from a local build: run `pnpm build` in its repo, then pass its `dist` folder or set `$DISCORD_MESSAGE_RENDERER`
+- the browser loads nothing from outside 127.0.0.1: attachments and embed images come from `media/`; avatars, emoji, stickers and web fonts don't show
+- edited messages show "(edited)", deleted ones get a line saying when the deletion was noticed
+
 ## The archive
 
 `$DISCORD_ARCHIVE`, else `$XDG_DATA_HOME/discord-archiver`. Files are only appended to or added.

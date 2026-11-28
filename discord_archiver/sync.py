@@ -1,10 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+from .channel_index import THREAD_TYPES
 from .discord import DiscordError, snowflake_at
 from .store import message_version
 
-THREAD_TYPES = {10, 11, 12}
 MESSAGE_CHANNEL_TYPES = {0, 1, 2, 3, 5, 13} | THREAD_TYPES
 THREAD_PARENT_TYPES = {0, 5, 15, 16}
 

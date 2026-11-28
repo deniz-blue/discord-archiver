@@ -90,6 +90,14 @@ class Archive:
                 folders[versions[0]["id"]] = path
         return folders
 
+    def channels(self):
+        versions = (read_jsonl(folder / "channel.jsonl") for folder in self.find_channel_folders().values())
+        return [rows[-1] for rows in versions if rows]
+
+    def latest_settings(self, guild_id, part):
+        snapshots = sorted(self.settings_dir(guild_id).glob(f"*/{part}.json"))
+        return json.loads(snapshots[-1].read_text()) if snapshots else None
+
     def channel_dir(self, channel_id):
         channel_id = str(channel_id)
         if channel_id not in self.channel_folders:
