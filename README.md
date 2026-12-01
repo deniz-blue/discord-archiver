@@ -1,85 +1,131 @@
 # discord-archiver
 
-Saves Discord channels, threads and server settings through a bot, as the raw API data, and shows them on a local page. Never writes to Discord. Python standard library only.
+Back up Discord servers, channels, threads and DMs as the raw API data, keep them up to date on a timer, and read them in a browser. Read-only: it never writes to Discord.
 
-## Setup
+```sh
+discord-archiver download 'https://discord.com/channels/456/123'   # a channel
+discord-archiver download '456/123/*'                               # a channel and its threads
+discord-archiver auto add '456/*' messages,media --every 10m        # every channel, every 10 minutes
+discord-archiver auto install-systemd
+discord-archiver serve                                              # http://127.0.0.1:8000
+```
 
-- Python 3.14
-- `pipx install git+https://github.com/deniz-blue/discord-archiver`, or run `./discord-archiver` from a clone
-- a bot in the server, its token in `DISCORD_TOKEN`, `DISCORD_BOT_TOKEN`, `BOT_TOKEN` or `TOKEN`, from the environment or a `.env` in the current folder
-- `TOS_BREAKING_USER_TOKEN` takes a user token, used only when no bot token is set; this breaks Discord's terms and the account can be banned
-- intents: Message Content (else message text comes back empty) and Server Members (thread members)
-- permissions: View Channels and Read Message History; Manage Threads for private archived threads; Manage Server for the `automod` and `welcome-screen` parts
+## Install
 
-## Specs and parts
+Python 3.14, standard library only.
 
-`SPEC`
-- a path `server/channel/thread`, or `@me/channel` for a DM; it selects every node on the path, nothing under the last part
-- `456` is the server, `456/123` the server and channel 123, `456/123/*` those and every thread of 123, `456/*` the server and every channel, `456/*/*` everything
-- `*` matches any one level, threads active and archived
-- a Discord link or a bare id works too; thread and message links become the full path
-- `!SPEC` excludes what its last part matches and everything under it: `!456/999` drops channel 999 and its threads, not the server
+```sh
+pipx install git+https://github.com/deniz-blue/discord-archiver
+```
 
-`PARTS`, comma separated, none means every part that fits
-- each selected server, channel and thread is saved itself whatever the parts
-- server: `channels`, `roles`, `emoji`, `stickers`, `automod`, `onboarding`, `verification`, `welcome-screen`, `events`; `guild` is all of them
-- channels and threads: `messages`, `members` (of a thread), and the media of new messages: `attachments`, `embeds`, `avatars`, `message-emoji`, `message-stickers`; `media` is those five
-- a part that fits nothing the spec selects is an error, and media parts need `messages`
+Or run `./discord-archiver` from a clone.
+
+## Token
+
+A bot token in `DISCORD_TOKEN`, `DISCORD_BOT_TOKEN`, `BOT_TOKEN` or `TOKEN`, from the environment or a `.env` in the current folder.
+
+The bot needs:
+- intents: Message Content (else message text comes back empty), Server Members (for thread members)
+- permissions: View Channels, Read Message History; Manage Threads for private archived threads; Manage Server for `automod` and `welcome-screen`
+
+`TOS_BREAKING_USER_TOKEN` takes a user token instead, used only when no bot token is set. This breaks Discord's terms and the account can be banned.
+
+## What to save
+
+A spec is a path `server/channel/thread`. It saves everything on the path and nothing below its last part.
+
+| Spec | Saves |
+|---|---|
+| `456` | the server |
+| `456/123` | the server and channel 123, no threads |
+| `456/123/*` | the server, channel 123 and all its threads |
+| `456/*` | the server and every channel |
+| `456/*/*` | everything |
+| `@me/789` | a DM |
+| `!456/999` | in auto rules: drop channel 999 and its threads |
+
+`*` covers active and archived threads. A Discord link or a bare id works as a spec too.
+
+Parts pick what to fetch, comma separated after the spec. None means every part that fits.
+
+| On | Parts | Group |
+|---|---|---|
+| servers | `channels` `roles` `emoji` `stickers` `automod` `onboarding` `verification` `welcome-screen` `events` | `guild` |
+| channels, threads | `messages` `members` | |
+| channels, threads | `attachments` `embeds` `avatars` `message-emoji` `message-stickers` | `media` |
+
+Media parts need `messages`. A part that fits nothing in the spec is an error.
 
 ## Commands
 
-`discord-archiver download SPEC [PARTS] [--recheck 3d] [--since DATE]`
-- messages: what's new since the last run, plus the last `--recheck` again for edits and deletions
-- `--since` sets where a channel's first download starts
-- server parts get a new snapshot only when something differs from the last one
+`--root DIR` before any command picks the archive folder.
 
-`discord-archiver auto add SPEC [PARTS] [--every 5m]`, `auto add '!SPEC'`, `auto remove SPEC`, `auto list`
-- rules live in `auto-rules.txt` in the archive, one per line: `spec [parts] [every]`
-- a `!` line takes its nodes out of the rules above it
-- `add` checks the spec against Discord and stores the full path; adding a spec again replaces its line and moves it to the end
-- `list` shows each rule with its last run
+### download
 
-`discord-archiver auto update`
-- runs the rules that are due and prints per channel what was new, edited and deleted
+```sh
+discord-archiver download SPEC [PARTS] [--recheck 3d] [--since 2026-11-01]
+```
 
-`discord-archiver auto install-systemd`
-- writes a user service and a 1-minute timer running `auto update` to `~/.config/systemd/user`, and prints how to enable them
-- the token comes from `~/.config/discord-archiver/env` (`DISCORD_TOKEN=…`), which you write
+- fetches what's new since the last run, and the last `--recheck` again for edits and deletions
+- `--since` is where a channel's first download starts
+- server parts save a new snapshot only when something changed
 
-`discord-archiver serve [--port N] [--renderer DIST]`
-- the archive at http://127.0.0.1:8000: every channel, thread and DM, 100 messages a page
-- messages are drawn by [discord-message-renderer](https://github.com/deniz-blue/discord-message-renderer): `pnpm build` in its repo, then pass its `dist` folder or set `$DISCORD_MESSAGE_RENDERER`
-- loads nothing from outside 127.0.0.1: attachments, avatars, emoji and stickers come from the archive; Unicode emoji don't show
-- edited messages show "(edited)", deleted ones say when the deletion was noticed
+### auto
+
+```sh
+discord-archiver auto add SPEC [PARTS] [--every 5m]
+discord-archiver auto add '!SPEC'
+discord-archiver auto remove SPEC
+discord-archiver auto list
+discord-archiver auto update
+discord-archiver auto install-systemd
+```
+
+- rules live in `auto-rules.txt` in the archive, one per line, `spec [parts] [every]`; a `!` line drops its nodes from the rules above it
+- `add` checks the spec against Discord first; adding a spec again replaces its line and moves it to the end
+- `update` runs the rules that are due and prints what was new, edited and deleted
+- `install-systemd` writes a user service and a one-minute timer that run `auto update`; put the token in `~/.config/discord-archiver/env`, then `systemctl --user enable --now discord-archiver.timer`
+- durations: `s` `m` `h` `d` `w`
+
+### serve
+
+```sh
+discord-archiver serve [--port 8000] [--renderer DIST]
+```
+
+- every channel, thread and DM, 100 messages a page
+- messages are drawn by [discord-message-renderer](https://discord-message-renderer.tsx.lt): serve fetches its files from the live site once and serves them itself, so messages never leave this machine
+- avatars, emoji, stickers and attachments come from the archive; Unicode emoji don't show
+- `--renderer` or `$DISCORD_MESSAGE_RENDERER`: a local build (`pnpm build`, its `dist` folder) instead of the live site, for using it offline
+- edited messages say "(edited)", deleted ones say when the deletion was noticed
 
 ## The archive
 
-`$DISCORD_ARCHIVE`, else `$XDG_DATA_HOME/discord-archiver`. Files are only ever appended to or added, except the two `auto-` files.
+`$DISCORD_ARCHIVE`, else `$XDG_DATA_HOME/discord-archiver`. Files are only appended to, except the two `auto-` files.
 
 ```
 guilds/<id>/
   channels/<id>/
-    channel.jsonl       the channel, again when anything but its counters changes
-    messages.jsonl      every message, again when it changes; the last line is current
-    deleted.jsonl       {id, noticed} per message that disappeared
-    members.json        a thread's members
-    state.json          where the next download starts
+    channel.jsonl         the channel, again when anything but its counters changes
+    messages.jsonl        every message, again when it changes; the last line is current
+    deleted.jsonl         {id, noticed} per deleted message
+    members.json          a thread's members
+    state.json            where the next download starts
   settings/<YYYY-MM-DD-HHMM>/
-    <part>.json         or <part>.error where Discord refused; emoji and events are emojis.json and scheduled-events.json
-dms/<user id>-<user id>/
-                        a DM, laid out like a channel
-media/<aa>/<sha256>.<ext>
-                        one file per content
-media.jsonl             {url, status, sha256, file} per URL, without its expiring query
-auto-rules.txt          the auto rules
-auto-last-runs.json     when each rule last ran
+    <part>.json           or <part>.error where Discord refused; emoji and events are emojis.json and scheduled-events.json
+dms/<user id>-<user id>/  laid out like a channel
+media/<aa>/<sha256>.<ext> each file once
+media.jsonl               {url, status, sha256, file} per URL, without its expiring query
+auto-rules.txt
+auto-last-runs.json
 ```
 
-- a message gets a new line when its text, edit time, pin, flags, attachments or embed count change; reactions don't count
+A message gets a new line when its text, edit time, pin, flags, attachments or embed count change. Reactions don't count.
 
 ## Development
 
-- tests: `python3 -m unittest discover -s tests`
-- written with Claude
+```sh
+python3 -m unittest discover -s tests
+```
 
-MIT
+Written with Claude. MIT.

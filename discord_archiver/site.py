@@ -15,7 +15,7 @@ STATIC = Path(__file__).parent / "static"
 CHANNEL_PATH = re.compile(r"/channels/(\d+)")
 MEDIA_PATH = re.compile(r"/media/([0-9a-f]{2})/(\1[0-9a-f]{62}\.[a-z0-9]{1,6})")
 IMAGE_BASE = "/discord-images/"
-RENDERER_PATH = re.compile(r"embed\.html|assets/[\w.-]+")
+RENDERER_PATH = re.compile(r"embed\.html|assets/\w[\w.-]*")
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ class Response:
 
 
 NOT_FOUND = Response(404, "text/plain; charset=utf-8", b"not found\n")
+RENDERER_UNREACHABLE = Response(502, "text/plain; charset=utf-8", b"discord-message-renderer is unreachable\n")
 
 
 def html_response(markup):
@@ -39,11 +40,11 @@ def file_response(path):
 
 
 class ArchiveSite:
-    def __init__(self, root, renderer_dir, page_size=100, clock=lambda: datetime.now(timezone.utc)):
+    def __init__(self, root, renderer_files, page_size=100, clock=lambda: datetime.now(timezone.utc)):
         self.root = Path(root)
         self.archive = Archive(self.root)
         self.media = MediaStore(self.root)
-        self.renderer_dir = Path(renderer_dir)
+        self.renderer_files = renderer_files
         self.page_size = page_size
         self.clock = clock
 
@@ -60,8 +61,15 @@ class ArchiveSite:
         if parts.path.startswith(IMAGE_BASE):
             return self.image(parts.path.removeprefix(IMAGE_BASE))
         if RENDERER_PATH.fullmatch(parts.path[1:]):
-            return file_response(self.renderer_dir / parts.path[1:])
+            return self.renderer_file(parts.path[1:])
         return NOT_FOUND
+
+    def renderer_file(self, path):
+        try:
+            found = self.renderer_files.get(path)
+        except OSError:
+            return RENDERER_UNREACHABLE
+        return Response(200, *found) if found else NOT_FOUND
 
     def channel_list(self):
         channels = self.archive.channels()

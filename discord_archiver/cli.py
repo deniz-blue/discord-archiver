@@ -10,6 +10,7 @@ from .connection import connect
 from .downloads import Downloader
 from .parts import PartsError, parse_parts
 from .rules import RuleError, parse_duration
+from .renderer_files import LiveRendererFiles, LocalRendererFiles
 from .server import local_server
 from .site import ArchiveSite
 from .spec_resolution import resolve_spec
@@ -48,7 +49,8 @@ def add_serve_command(commands):
     serve = commands.add_parser("serve", help="show the archive in a browser on this machine")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--renderer", type=Path, default=os.environ.get("DISCORD_MESSAGE_RENDERER"),
-                       help="discord-message-renderer's built dist folder (default $DISCORD_MESSAGE_RENDERER)")
+                       help="a local build of discord-message-renderer, its dist folder (default "
+                            "$DISCORD_MESSAGE_RENDERER, else the live site)")
     serve.set_defaults(run=serve_command)
 
 
@@ -76,11 +78,13 @@ def download_command(arguments, root):
 
 
 def serve_command(arguments, root):
-    renderer_dir = arguments.renderer
-    if renderer_dir is None or not (Path(renderer_dir).expanduser() / "embed.html").is_file():
-        sys.exit("discord-archiver: --renderer or $DISCORD_MESSAGE_RENDERER must name discord-message-renderer's "
-                 "built dist folder")
-    server = local_server(ArchiveSite(root, Path(renderer_dir).expanduser()), arguments.port)
+    renderer_files = LiveRendererFiles()
+    if arguments.renderer:
+        renderer_dir = Path(arguments.renderer).expanduser()
+        if not (renderer_dir / "embed.html").is_file():
+            sys.exit(f"discord-archiver: {renderer_dir} has no embed.html; pass discord-message-renderer's built dist folder")
+        renderer_files = LocalRendererFiles(renderer_dir)
+    server = local_server(ArchiveSite(root, renderer_files), arguments.port)
     print(f"http://127.0.0.1:{server.server_address[1]}/", flush=True)
     with server, contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
