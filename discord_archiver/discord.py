@@ -3,8 +3,10 @@ import time
 import urllib.error
 import urllib.request
 
+from . import __version__
+
 API = "https://discord.com/api/v10"
-AGENT = "discord-archiver (https://github.com/deniz-blue/discord-archiver, 2.0)"
+AGENT = f"discord-archiver (https://github.com/deniz-blue/discord-archiver, {__version__})"
 DISCORD_EPOCH_MS = 1420070400000
 
 

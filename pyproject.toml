@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "discord-archiver"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Discord channels, threads and server settings as raw API data"
 readme = "README.md"
 license = "MIT"
@@ -16,6 +16,9 @@ discord-archiver = "discord_archiver.cli:main"
 
 [tool.setuptools]
 packages = ["discord_archiver"]
+
+[tool.setuptools.dynamic]
+version = { attr = "discord_archiver.__version__" }
 
 [tool.setuptools.package-data]
 discord_archiver = ["static/*"]
