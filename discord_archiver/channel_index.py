@@ -1,5 +1,7 @@
 THREAD_TYPES = {10, 11, 12}
 DM_TYPES = {1, 3}
+MESSAGE_CHANNEL_TYPES = {0, 1, 2, 3, 5, 13} | THREAD_TYPES
+THREAD_PARENT_TYPES = {0, 5, 15, 16}
 
 
 def user_name(user):

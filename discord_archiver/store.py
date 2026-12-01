@@ -99,6 +99,10 @@ class Archive:
         snapshots = sorted(self.settings_dir(guild_id).glob(f"*/{part}.json"))
         return json.loads(snapshots[-1].read_text()) if snapshots else None
 
+    def latest_settings_file(self, guild_id, part):
+        files = [*self.settings_dir(guild_id).glob(f"*/{part}.json"), *self.settings_dir(guild_id).glob(f"*/{part}.error")]
+        return max(files, key=lambda path: path.parent.name, default=None)
+
     def channel_dir(self, channel_id):
         channel_id = str(channel_id)
         if channel_id not in self.channel_folders:
@@ -153,6 +157,10 @@ class Archive:
     def append_deleted(self, channel_id, rows):
         if rows:
             append_jsonl(self.channel_file(channel_id, "deleted.jsonl"), rows)
+
+    def has_members(self, channel_id):
+        folder = self.channel_dir(channel_id)
+        return bool(folder) and (folder / "members.json").exists()
 
     def save_members(self, channel_id, members):
         write_json(self.channel_file(channel_id, "members.json"), members)

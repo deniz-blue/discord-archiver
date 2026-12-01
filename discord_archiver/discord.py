@@ -19,13 +19,13 @@ def snowflake_at(moment):
 
 
 class Discord:
-    def __init__(self, token):
-        self.token = token
+    def __init__(self, authorization):
+        self.authorization = authorization
 
     def get(self, path):
         while True:
             request = urllib.request.Request(API + path, headers={
-                "Authorization": f"Bot {self.token}", "User-Agent": AGENT})
+                "Authorization": self.authorization, "User-Agent": AGENT})
             try:
                 with urllib.request.urlopen(request, timeout=60) as answer:
                     return json.loads(answer.read())

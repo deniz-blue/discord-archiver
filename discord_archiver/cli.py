@@ -5,61 +5,90 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .discord import Discord
+from .auto_commands import add_auto_commands
+from .connection import connect
+from .downloads import Downloader
+from .parts import PartsError, parse_parts
+from .rules import RuleError, parse_duration
 from .server import local_server
-from .settings import snapshot_settings
 from .site import ArchiveSite
+from .spec_resolution import resolve_spec
+from .specs import SpecError, parse_spec
 from .store import Archive, MediaStore, default_root
-from .sync import Syncer
 
 
-def parse_arguments():
-    parser = argparse.ArgumentParser(prog="discord-archiver")
-    parser.add_argument("--root", type=Path, default=default_root(),
-                        help="the archive folder (default $DISCORD_ARCHIVE, else %(default)s)")
-    commands = parser.add_subparsers(dest="command", required=True)
+def checked_duration(text):
+    try:
+        parse_duration(text)
+    except RuleError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+    return text
 
-    sync = commands.add_parser("sync", help="fetch new, edited and deleted messages of channels, threads or guilds")
-    sync.add_argument("ids", nargs="+", metavar="ID")
-    sync.add_argument("--no-media", action="store_true")
-    sync.add_argument("--recheck-days", type=float, default=3,
-                      help="how far back to look for edits and deletions (default %(default)s)")
 
-    snapshot = commands.add_parser("snapshot-settings", help="save a guild's settings, roles and channels")
-    snapshot.add_argument("guild_ids", nargs="+", metavar="GUILD_ID")
+def local_datetime(text):
+    try:
+        return datetime.fromisoformat(text).astimezone()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a date like 2026-11-01 or 2026-11-01T18:00") from None
 
+
+def add_download_command(commands):
+    download = commands.add_parser("download", help="save what a spec selects, once")
+    download.add_argument("spec", metavar="SPEC", help="server/channel/thread, @me/channel, or a Discord link")
+    download.add_argument("parts", metavar="PARTS", nargs="?", default="",
+                          help="comma separated parts to fetch (default: every part that fits)")
+    download.add_argument("--recheck", type=checked_duration, default="3d",
+                          help="how far back to look for edits and deletions (default %(default)s)")
+    download.add_argument("--since", type=local_datetime,
+                          help="where a channel's first download starts, like 2026-11-01")
+    download.set_defaults(run=download_command)
+
+
+def add_serve_command(commands):
     serve = commands.add_parser("serve", help="show the archive in a browser on this machine")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--renderer", type=Path, default=os.environ.get("DISCORD_MESSAGE_RENDERER"),
                        help="discord-message-renderer's built dist folder (default $DISCORD_MESSAGE_RENDERER)")
+    serve.set_defaults(run=serve_command)
 
-    return parser.parse_args()
+
+def parse_arguments(argv=None):
+    parser = argparse.ArgumentParser(prog="discord-archiver")
+    parser.add_argument("--root", type=Path, default=default_root(),
+                        help="the archive folder (default $DISCORD_ARCHIVE, else %(default)s)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    add_download_command(commands)
+    add_auto_commands(commands, checked_duration)
+    add_serve_command(commands)
+    return parser.parse_args(argv)
 
 
-def serve(root, renderer_dir, port):
+def download_command(arguments, root):
+    discord = connect()
+    spec = resolve_spec(discord, parse_spec(arguments.spec))
+    if spec.excluded:
+        raise SpecError(f"{spec}: download takes a spec without !")
+    parts = parse_parts(arguments.parts, spec)
+    archive = Archive(root)
+    with archive.locked():
+        Downloader(discord, archive, MediaStore(root), datetime.now(timezone.utc),
+                   parse_duration(arguments.recheck), arguments.since).download(spec, parts)
+
+
+def serve_command(arguments, root):
+    renderer_dir = arguments.renderer
     if renderer_dir is None or not (Path(renderer_dir).expanduser() / "embed.html").is_file():
         sys.exit("discord-archiver: --renderer or $DISCORD_MESSAGE_RENDERER must name discord-message-renderer's "
                  "built dist folder")
-    server = local_server(ArchiveSite(root, Path(renderer_dir).expanduser()), port)
+    server = local_server(ArchiveSite(root, Path(renderer_dir).expanduser()), arguments.port)
     print(f"http://127.0.0.1:{server.server_address[1]}/", flush=True)
     with server, contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
 
 
-def main():
-    arguments = parse_arguments()
-    root = arguments.root.expanduser()
-    if arguments.command == "serve":
-        return serve(root, arguments.renderer, arguments.port)
-    archive = Archive(root)
-    if not os.environ.get("DISCORD_TOKEN"):
-        sys.exit("discord-archiver: DISCORD_TOKEN must hold a bot token")
-    discord = Discord(os.environ["DISCORD_TOKEN"])
-    with archive.locked():
-        if arguments.command == "snapshot-settings":
-            for guild_id in arguments.guild_ids:
-                print(snapshot_settings(discord, archive, guild_id, datetime.now(timezone.utc)))
-        else:
-            syncer = Syncer(discord, archive, MediaStore(root), arguments.recheck_days, not arguments.no_media)
-            for target_id in arguments.ids:
-                syncer.sync(target_id)
+def main(argv=None):
+    arguments = parse_arguments(argv)
+    try:
+        arguments.run(arguments, arguments.root.expanduser())
+    except (SpecError, PartsError, RuleError) as error:
+        sys.exit(f"discord-archiver: {error}")
