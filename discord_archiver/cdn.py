@@ -19,7 +19,7 @@ def default_avatar_index(user):
 
 def avatar_url(user):
     if not str(user.get("id", "")).isdigit():
-        return None
+        return
     avatar = user.get("avatar")
     if avatar:
         return f"{CDN}/avatars/{user['id']}/{avatar}{image_suffix(avatar)}"
@@ -29,7 +29,7 @@ def avatar_url(user):
 def member_avatar_url(guild_id, user, member):
     avatar = (member or {}).get("avatar")
     if not (avatar and guild_id and user.get("id")):
-        return None
+        return
     return f"{CDN}/guilds/{guild_id}/users/{user['id']}/avatars/{avatar}{image_suffix(avatar)}"
 
 
@@ -60,5 +60,5 @@ def people_of(message):
 
 def source_url_of_image_path(path):
     if not IMAGE_PATH.fullmatch(path):
-        return None
+        return
     return STICKERS + path.removeprefix("stickers") if path.startswith("stickers/") else f"{CDN}/{path}"

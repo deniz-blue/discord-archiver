@@ -18,7 +18,7 @@ def fetch_url(url):
             return answer.headers.get_content_type(), answer.read()
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            return None
+            return
         raise
 
 
@@ -41,6 +41,6 @@ class LiveRendererFiles:
         if path not in self.cache:
             found = self.fetch(f"{self.origin}/{path}")
             if found is None:
-                return None
+                return
             self.cache[path] = found
         return self.cache[path]
