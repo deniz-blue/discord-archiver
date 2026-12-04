@@ -19,9 +19,8 @@ def default_avatar_index(user):
 
 def avatar_url(user):
     if not str(user.get("id", "")).isdigit():
-        return None
-    avatar = user.get("avatar")
-    if avatar:
+        return
+    if avatar := user.get("avatar"):
         return f"{CDN}/avatars/{user['id']}/{avatar}{image_suffix(avatar)}"
     return f"{CDN}/embed/avatars/{default_avatar_index(user)}.png"
 
@@ -29,7 +28,7 @@ def avatar_url(user):
 def member_avatar_url(guild_id, user, member):
     avatar = (member or {}).get("avatar")
     if not (avatar and guild_id and user.get("id")):
-        return None
+        return
     return f"{CDN}/guilds/{guild_id}/users/{user['id']}/avatars/{avatar}{image_suffix(avatar)}"
 
 
@@ -48,17 +47,17 @@ def sticker_suffix(sticker):
 def custom_emoji_of(message):
     in_content = [(match[2], match[1] == "a") for match in CUSTOM_EMOJI.finditer(message.get("content") or "")]
     in_reactions = [(reaction["emoji"]["id"], reaction["emoji"].get("animated", False))
-                    for reaction in message.get("reactions", []) if (reaction.get("emoji") or {}).get("id")]
+                    for reaction in message.get("reactions", ()) if (reaction.get("emoji") or {}).get("id")]
     return in_content + in_reactions
 
 
 def people_of(message):
     replied = message.get("referenced_message") or {}
-    return [(user, member) for user, member in [(message.get("author"), message.get("member")),
-                                                (replied.get("author"), replied.get("member"))] if user]
+    return [(user, member) for user, member in ((message.get("author"), message.get("member")),
+                                                (replied.get("author"), replied.get("member"))) if user]
 
 
 def source_url_of_image_path(path):
     if not IMAGE_PATH.fullmatch(path):
-        return None
+        return
     return STICKERS + path.removeprefix("stickers") if path.startswith("stickers/") else f"{CDN}/{path}"

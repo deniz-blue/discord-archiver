@@ -34,8 +34,7 @@ def append_jsonl(path, rows):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a") as lines:
-        for row in rows:
-            lines.write(json.dumps(row, ensure_ascii=False) + "\n")
+        lines.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
 
 def write_json(path, value):
@@ -47,7 +46,7 @@ def write_json(path, value):
 
 def message_version(message):
     seen = [message.get("edited_timestamp"), message.get("content"), message.get("pinned"), message.get("flags"),
-            [attachment["id"] for attachment in message.get("attachments", [])], len(message.get("embeds", []))]
+            [attachment["id"] for attachment in message.get("attachments", ())], len(message.get("embeds", ()))]
     return hashlib.sha1(json.dumps(seen, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -56,6 +55,8 @@ def channel_without_volatile(channel):
 
 
 class Archive:
+    __slots__ = ('root', 'channel_folders')
+
     def __init__(self, root):
         self.root = Path(root)
         self.channel_folders = {}
@@ -80,14 +81,13 @@ class Archive:
             return self.root / "dms" / channel["id"]
         if account_id is None:
             raise ValueError(f"DM {channel['id']} needs the archiving account's id to be placed")
-        people = sorted({account_id, *(user["id"] for user in channel.get("recipients", []))}, key=int)
+        people = sorted({account_id, *(user["id"] for user in channel.get("recipients", ()))}, key=int)
         return self.root / "dms" / "-".join(people)
 
     def find_channel_folders(self):
         folders = {path.name: path for path in self.root.glob("guilds/*/channels/*")}
         for path in self.root.glob("dms/*"):
-            versions = read_jsonl(path / "channel.jsonl")
-            if versions:
+            if versions := read_jsonl(path / "channel.jsonl"):
                 folders[versions[0]["id"]] = path
         return folders
 
@@ -180,6 +180,8 @@ def suffix_of(url, fallback):
 
 
 class MediaStore:
+    __slots___ = ('root', 'index_path', 'index', 'index_read_up_to', 'index_lock')
+
     def __init__(self, root):
         self.root = Path(root)
         self.index_path = self.root / "media.jsonl"

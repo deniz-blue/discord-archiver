@@ -37,7 +37,7 @@ def snapshot_server(discord, archive, server, parts, moment):
         for part in sorted(parts & SERVER_PARTS.keys())}}
     if not any(differs_from_saved(archive.latest_settings_file(server["id"], name), *entry)
                for name, entry in fetched.items()):
-        return None
+        return
     folder = archive.settings_dir(server["id"]) / moment.astimezone().strftime("%Y-%m-%d-%H%M")
     folder.mkdir(parents=True, exist_ok=True)
     for name, (suffix, value) in fetched.items():

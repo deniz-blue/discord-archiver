@@ -5,7 +5,7 @@ from .discord import DiscordError
 from .specs import ANY
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Node:
     kind: str
     path: tuple[str, ...]
@@ -21,6 +21,8 @@ def by_id(channels):
 
 
 class NodeSelector:
+    __slots__ = ('discord', 'archive', 'active_threads')
+
     def __init__(self, discord, archive):
         self.discord = discord
         self.archive = archive

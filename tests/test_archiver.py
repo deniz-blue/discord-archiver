@@ -1,7 +1,7 @@
 import hashlib
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
 from discord_archiver.discord import snowflake_at
@@ -12,7 +12,7 @@ from discord_archiver.specs import parse_spec
 from discord_archiver.store import Archive, MediaStore, url_key
 from fake_discord import GUILD, FakeDiscord
 
-NOW = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
 
 
 def message_id(days_ago, number=0):
@@ -26,6 +26,8 @@ def message(days_ago, content, number=0, edited=None, attachments=()):
 
 
 class ArchiverTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'archive', 'media', 'downloads')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"

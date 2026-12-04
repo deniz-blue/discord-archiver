@@ -40,8 +40,8 @@ def embed_with_local_media(embed, local_url_of):
 def with_local_media(message, local_url_of):
     return {**message,
             "attachments": [{**attachment, "url": local_url_of(attachment["url"]) or attachment["url"]}
-                            for attachment in message.get("attachments", [])],
-            "embeds": [embed_with_local_media(embed, local_url_of) for embed in message.get("embeds", [])]}
+                            for attachment in message.get("attachments", ())],
+            "embeds": [embed_with_local_media(embed, local_url_of) for embed in message.get("embeds", ())]}
 
 
 def renderer_input(messages, channels, roles, now):

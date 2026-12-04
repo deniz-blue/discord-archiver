@@ -6,7 +6,7 @@ MISSING_TOKEN = (f"no token: put a bot token in {', '.join(BOT_TOKEN_NAMES)} "
                  f"(or a user token in {USER_TOKEN_NAME}), in the environment or ./.env")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Authorization:
     header: str
     is_user_token: bool
@@ -31,8 +31,7 @@ def first_set(names, sources):
 
 def find_authorization(environ, dotenv):
     sources = (environ, dotenv)
-    bot_token = first_set(BOT_TOKEN_NAMES, sources)
-    if bot_token:
+    if bot_token := first_set(BOT_TOKEN_NAMES, sources):
         return Authorization(f"Bot {bot_token}", False)
     user_token = first_set((USER_TOKEN_NAME,), sources)
     return Authorization(user_token, True) if user_token else None

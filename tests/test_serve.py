@@ -4,7 +4,7 @@ import re
 import tempfile
 import threading
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from discord_archiver.renderer_files import LiveRendererFiles, LocalRendererFiles
@@ -12,7 +12,7 @@ from discord_archiver.server import local_server
 from discord_archiver.site import ArchiveSite
 from discord_archiver.store import Archive, MediaStore, append_jsonl, write_json
 
-NOW = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
 GUILD = "100"
 INPUT_SCRIPT = re.compile(r'<script type="application/json" id="renderer-input">(.*?)</script>', re.S)
 
@@ -23,6 +23,8 @@ def message(number, content, edited=None, attachments=()):
 
 
 class ServeTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'renderer', 'archive')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"
@@ -105,13 +107,13 @@ class ServeTest(unittest.TestCase):
         self.save_media("https://cdn.discordapp.com/avatars/7/a_77.gif", b"avatar", ".gif")
         self.save_media("https://cdn.discordapp.com/emojis/42.webp", b"emoji", ".webp")
         self.save_media("https://media.discordapp.net/stickers/9.png", b"sticker", ".png")
-        for path, content_type, body in [("avatars/7/a_77.gif", "image/gif", b"avatar"),
+        for path, content_type, body in (("avatars/7/a_77.gif", "image/gif", b"avatar"),
                                          ("emojis/42.webp", "image/webp", b"emoji"),
-                                         ("stickers/9.png", "image/png", b"sticker")]:
+                                         ("stickers/9.png", "image/png", b"sticker")):
             answer, served = self.get(f"/discord-images/{path}")
             self.assertEqual((answer.status, answer.getheader("Content-Type"), served), (200, content_type, body))
-        for path in ["avatars/7/a_78.gif", "emojis/43.webp", "emojis/42.png", "avatars/7/../../media.jsonl",
-                     "guilds/100/users/7/avatars/88.png"]:
+        for path in ("avatars/7/a_78.gif", "emojis/43.webp", "emojis/42.png", "avatars/7/../../media.jsonl",
+                     "guilds/100/users/7/avatars/88.png"):
             self.assertEqual(self.get(f"/discord-images/{path}")[0].status, 404, path)
 
     def test_a_channel_opens_on_its_newest_page(self):
@@ -125,8 +127,8 @@ class ServeTest(unittest.TestCase):
         self.assertIn('href="?page=2">Older', self.get("/channels/1")[1].decode())
 
     def test_renderer_files_and_the_page_script_are_served_with_a_local_only_policy(self):
-        for path, content_type in [("/embed.html", "text/html"), ("/assets/embed.js", "text/javascript"),
-                                   ("/channel.js", "text/javascript")]:
+        for path, content_type in (("/embed.html", "text/html"), ("/assets/embed.js", "text/javascript"),
+                                   ("/channel.js", "text/javascript")):
             answer, _ = self.get(path)
             self.assertEqual((answer.status, answer.getheader("Content-Type")), (200, content_type))
             self.assertIn("default-src 'self'", answer.getheader("Content-Security-Policy"))
@@ -154,8 +156,8 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(self.get("/embed.html")[0].status, 502)
 
     def test_unknown_channels_and_paths_outside_the_served_folders_are_not_found(self):
-        for path in ["/channels/999", "/media/../media.jsonl", "/assets/../embed.html", "/assets/..",
-                     "/media/ab/" + "cd" * 32 + ".png", "/state.json"]:
+        for path in ("/channels/999", "/media/../media.jsonl", "/assets/../embed.html", "/assets/..",
+                     "/media/ab/" + "cd" * 32 + ".png", "/state.json"):
             self.assertEqual(self.get(path)[0].status, 404, path)
 
     def test_requests_naming_another_host_are_refused(self):

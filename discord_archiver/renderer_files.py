@@ -18,11 +18,13 @@ def fetch_url(url):
             return answer.headers.get_content_type(), answer.read()
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            return None
+            return
         raise
 
 
 class LocalRendererFiles:
+    __slots__ = ('folder',)
+
     def __init__(self, folder):
         self.folder = Path(folder)
 
@@ -32,6 +34,8 @@ class LocalRendererFiles:
 
 
 class LiveRendererFiles:
+    __slots__ = ('origin', 'fetch', 'cache')
+
     def __init__(self, origin=LIVE_RENDERER, fetch=fetch_url):
         self.origin = origin
         self.fetch = fetch
@@ -41,6 +45,6 @@ class LiveRendererFiles:
         if path not in self.cache:
             found = self.fetch(f"{self.origin}/{path}")
             if found is None:
-                return None
+                return
             self.cache[path] = found
         return self.cache[path]

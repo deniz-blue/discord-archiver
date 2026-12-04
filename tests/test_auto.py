@@ -3,7 +3,7 @@ import io
 import os
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -14,11 +14,11 @@ from discord_archiver.credentials import BOT_TOKEN_NAMES, USER_TOKEN_NAME, find_
 from discord_archiver.discord import snowflake_at
 from discord_archiver.rule_files import RuleFiles
 from discord_archiver.rules import RuleError, due_rules, lines_with_rule, parse_duration, parse_rule, parse_rules
-from discord_archiver.specs import SpecError, parse_spec
+from discord_archiver.specs import SpecError
 from discord_archiver.store import Archive
 from fake_discord import GUILD, FakeDiscord
 
-NOW = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 TOKEN_NAMES = (*BOT_TOKEN_NAMES, USER_TOKEN_NAME)
 
 
@@ -28,12 +28,14 @@ def message(content, days_ago=1):
 
 
 class RulesTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_rule_lines(self):
         self.assertEqual(str(parse_rule("456/123/* messages,media 1h")), "456/123/* messages,media 1h")
         self.assertEqual(str(parse_rule("456/123")), "456/123 5m")
         self.assertEqual(parse_rule("456 2d").every, "2d")
         self.assertEqual(str(parse_rule("!456/999")), "!456/999")
-        for line in ["!456/999 messages", "456 messages roles", "456 5m 1h", "nonsense"]:
+        for line in ("!456/999 messages", "456 messages roles", "456 5m 1h", "nonsense"):
             with self.assertRaises((RuleError, SpecError), msg=line):
                 parse_rule(line)
 
@@ -60,6 +62,8 @@ class RulesTest(unittest.TestCase):
 
 
 class AutoTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'rule_files', 'discord')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"
@@ -116,6 +120,8 @@ class AutoTest(unittest.TestCase):
 
 
 class CredentialsTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_dotenv_lines(self):
         text = "# comment\nexport DISCORD_TOKEN='a b'\nTOKEN=\"c\"\nBOT_TOKEN=d # note\n\nnot a pair\n"
         self.assertEqual(parse_dotenv(text), {"DISCORD_TOKEN": "a b", "TOKEN": "c", "BOT_TOKEN": "d"})

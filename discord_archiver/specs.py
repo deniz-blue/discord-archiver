@@ -8,10 +8,10 @@ DISCORD_LINK = re.compile(r"(?:https?://)?(?:(?:ptb|canary)\.)?discord(?:app)?\.
 
 
 class SpecError(ValueError):
-    pass
+    __slots__ = ()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Spec:
     segments: tuple[str, ...]
     excluded: bool = False
@@ -42,8 +42,7 @@ def check_segments(segments, text):
         raise SpecError(f"{text}: starts with a server id or @me")
     if first == DMS and len(segments) != 2:
         raise SpecError(f"{text}: a DM is @me/<channel id> or @me/*")
-    wrong = [segment for segment in rest if not (is_id(segment) or segment == ANY)]
-    if wrong:
+    if wrong := [segment for segment in rest if not (is_id(segment) or segment == ANY)]:
         raise SpecError(f"{text}: {wrong[0]!r} is neither an id nor *")
 
 

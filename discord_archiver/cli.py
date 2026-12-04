@@ -2,7 +2,7 @@ import argparse
 import contextlib
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from .auto_commands import add_auto_commands
@@ -73,7 +73,7 @@ def download_command(arguments, root):
     parts = parse_parts(arguments.parts, spec)
     archive = Archive(root)
     with archive.locked():
-        Downloader(discord, archive, MediaStore(root), datetime.now(timezone.utc),
+        Downloader(discord, archive, MediaStore(root), datetime.now(UTC),
                    parse_duration(arguments.recheck), arguments.since).download(spec, parts)
 
 
