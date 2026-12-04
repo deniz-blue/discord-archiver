@@ -14,7 +14,7 @@ from discord_archiver.credentials import BOT_TOKEN_NAMES, USER_TOKEN_NAME, find_
 from discord_archiver.discord import snowflake_at
 from discord_archiver.rule_files import RuleFiles
 from discord_archiver.rules import RuleError, due_rules, lines_with_rule, parse_duration, parse_rule, parse_rules
-from discord_archiver.specs import SpecError, parse_spec
+from discord_archiver.specs import SpecError
 from discord_archiver.store import Archive
 from fake_discord import GUILD, FakeDiscord
 
