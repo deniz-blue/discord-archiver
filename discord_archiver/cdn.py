@@ -53,8 +53,8 @@ def custom_emoji_of(message):
 
 def people_of(message):
     replied = message.get("referenced_message") or {}
-    return [(user, member) for user, member in [(message.get("author"), message.get("member")),
-                                                (replied.get("author"), replied.get("member"))] if user]
+    return [(user, member) for user, member in ((message.get("author"), message.get("member")),
+                                                (replied.get("author"), replied.get("member"))) if user]
 
 
 def source_url_of_image_path(path):

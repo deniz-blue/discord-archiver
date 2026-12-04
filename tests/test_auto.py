@@ -35,7 +35,7 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(str(parse_rule("456/123")), "456/123 5m")
         self.assertEqual(parse_rule("456 2d").every, "2d")
         self.assertEqual(str(parse_rule("!456/999")), "!456/999")
-        for line in ["!456/999 messages", "456 messages roles", "456 5m 1h", "nonsense"]:
+        for line in ("!456/999 messages", "456 messages roles", "456 5m 1h", "nonsense"):
             with self.assertRaises((RuleError, SpecError), msg=line):
                 parse_rule(line)
 
