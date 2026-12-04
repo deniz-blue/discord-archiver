@@ -34,8 +34,7 @@ def append_jsonl(path, rows):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a") as lines:
-        for row in rows:
-            lines.write(json.dumps(row, ensure_ascii=False) + "\n")
+        lines.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
 
 def write_json(path, value):
