@@ -44,11 +44,12 @@ def resolve_spec(discord, spec):
         return spec
     deepest = ids[-1]
     given, below = spec.segments[:deepest + 1], spec.segments[deepest + 1:]
-    if deepest == 0 and not below:
-        found = path_of_bare_id(discord, spec, given[0])
-    elif deepest == 0:
-        fetch(discord, spec, f"/guilds/{given[0]}", f"no server {given[0]}")
-        found = given
+    if deepest == 0:
+        if below:
+            fetch(discord, spec, f"/guilds/{given[0]}", f"no server {given[0]}")
+            found = given
+        else:
+            found = path_of_bare_id(discord, spec, given[0])
     else:
         channel = fetch(discord, spec, f"/channels/{given[-1]}", f"no channel {given[-1]}")
         found = placed_path(spec, given, path_of_channel(channel))
