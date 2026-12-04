@@ -20,8 +20,7 @@ def default_avatar_index(user):
 def avatar_url(user):
     if not str(user.get("id", "")).isdigit():
         return
-    avatar = user.get("avatar")
-    if avatar:
+    if avatar := user.get("avatar"):
         return f"{CDN}/avatars/{user['id']}/{avatar}{image_suffix(avatar)}"
     return f"{CDN}/embed/avatars/{default_avatar_index(user)}.png"
 

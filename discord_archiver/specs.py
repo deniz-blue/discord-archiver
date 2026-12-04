@@ -42,8 +42,7 @@ def check_segments(segments, text):
         raise SpecError(f"{text}: starts with a server id or @me")
     if first == DMS and len(segments) != 2:
         raise SpecError(f"{text}: a DM is @me/<channel id> or @me/*")
-    wrong = [segment for segment in rest if not (is_id(segment) or segment == ANY)]
-    if wrong:
+    if wrong := [segment for segment in rest if not (is_id(segment) or segment == ANY)]:
         raise SpecError(f"{text}: {wrong[0]!r} is neither an id nor *")
 
 

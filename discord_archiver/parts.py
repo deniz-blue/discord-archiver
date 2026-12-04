@@ -50,8 +50,7 @@ def parse_parts(text, spec):
     names = part_names(text)
     if not names:
         return frozenset(name for name, fitting in NODE_KINDS_OF_PART.items() if fitting & set(kinds))
-    misfit = [name for name in names if not fits(name, kinds)]
-    if misfit:
+    if misfit := [name for name in names if not fits(name, kinds)]:
         raise PartsError(f"{misfit[0]} fits nothing {spec} selects ({', '.join(kinds)})")
     parts = frozenset(part for name in names for part in expand_part(name))
     if parts & set(MEDIA_PARTS) and "messages" not in parts:

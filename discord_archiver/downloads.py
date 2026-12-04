@@ -27,8 +27,7 @@ class Downloader:
                 self.save_channel(node, parts)
 
     def save_server(self, node, parts):
-        folder = snapshot_server(self.discord, self.archive, node.data, parts, self.now)
-        if folder:
+        if folder := snapshot_server(self.discord, self.archive, node.data, parts, self.now):
             self.log(f"{node.data.get('name', node.data['id'])}: new settings snapshot {folder.name}")
 
     def save_channel(self, node, parts):

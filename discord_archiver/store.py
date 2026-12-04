@@ -88,8 +88,7 @@ class Archive:
     def find_channel_folders(self):
         folders = {path.name: path for path in self.root.glob("guilds/*/channels/*")}
         for path in self.root.glob("dms/*"):
-            versions = read_jsonl(path / "channel.jsonl")
-            if versions:
+            if versions := read_jsonl(path / "channel.jsonl"):
                 folders[versions[0]["id"]] = path
         return folders
 
