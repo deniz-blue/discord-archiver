@@ -47,7 +47,7 @@ def write_json(path, value):
 
 def message_version(message):
     seen = [message.get("edited_timestamp"), message.get("content"), message.get("pinned"), message.get("flags"),
-            [attachment["id"] for attachment in message.get("attachments", [])], len(message.get("embeds", []))]
+            [attachment["id"] for attachment in message.get("attachments", ())], len(message.get("embeds", ()))]
     return hashlib.sha1(json.dumps(seen, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -82,7 +82,7 @@ class Archive:
             return self.root / "dms" / channel["id"]
         if account_id is None:
             raise ValueError(f"DM {channel['id']} needs the archiving account's id to be placed")
-        people = sorted({account_id, *(user["id"] for user in channel.get("recipients", []))}, key=int)
+        people = sorted({account_id, *(user["id"] for user in channel.get("recipients", ()))}, key=int)
         return self.root / "dms" / "-".join(people)
 
     def find_channel_folders(self):

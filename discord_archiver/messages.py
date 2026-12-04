@@ -10,15 +10,15 @@ IMAGE_SIZE = "?size=128"
 
 
 def media_of(message, guild_id=None):
-    for attachment in message.get("attachments", []):
+    for attachment in message.get("attachments", ()):
         yield "attachments", attachment["url"], ".bin"
-    for embed in message.get("embeds", []):
+    for embed in message.get("embeds", ()):
         for kind in ("image", "thumbnail", "video"):
             media = embed.get(kind) or {}
             url = media.get("proxy_url") or (media.get("url") if kind != "video" else None)
             if url and url.startswith("http"):
                 yield "embeds", url, ".bin"
-    for sticker in message.get("sticker_items", []):
+    for sticker in message.get("sticker_items", ()):
         yield "message-stickers", sticker_url(sticker), sticker_suffix(sticker)
     for user, member in people_of(message):
         for url in (avatar_url(user), member_avatar_url(guild_id, user, member)):

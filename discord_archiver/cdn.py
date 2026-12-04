@@ -47,7 +47,7 @@ def sticker_suffix(sticker):
 def custom_emoji_of(message):
     in_content = [(match[2], match[1] == "a") for match in CUSTOM_EMOJI.finditer(message.get("content") or "")]
     in_reactions = [(reaction["emoji"]["id"], reaction["emoji"].get("animated", False))
-                    for reaction in message.get("reactions", []) if (reaction.get("emoji") or {}).get("id")]
+                    for reaction in message.get("reactions", ()) if (reaction.get("emoji") or {}).get("id")]
     return in_content + in_reactions
 
 
