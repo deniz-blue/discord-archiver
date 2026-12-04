@@ -8,10 +8,10 @@ DISCORD_LINK = re.compile(r"(?:https?://)?(?:(?:ptb|canary)\.)?discord(?:app)?\.
 
 
 class SpecError(ValueError):
-    pass
+    __slots__ = ()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Spec:
     segments: tuple[str, ...]
     excluded: bool = False

@@ -23,6 +23,8 @@ def message(number, content, edited=None, attachments=()):
 
 
 class ServeTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'renderer', 'archive')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"

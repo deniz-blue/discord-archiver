@@ -11,6 +11,8 @@ DISCORD_EPOCH_MS = 1420070400000
 
 
 class DiscordError(Exception):
+    __slots__ = ('status',)
+
     def __init__(self, path, status, body):
         super().__init__(f"{path}: discord said {status}: {body[:300]!r}")
         self.status = status
@@ -21,6 +23,8 @@ def snowflake_at(moment):
 
 
 class Discord:
+    __slots__ = ('authorization',)
+
     def __init__(self, authorization):
         self.authorization = authorization
 

@@ -7,6 +7,8 @@ from .store import write_json
 
 
 class RuleFiles:
+    __slots__ = ('rules_path', 'last_runs_path')
+
     def __init__(self, root):
         self.rules_path = Path(root) / "auto-rules.txt"
         self.last_runs_path = Path(root) / "auto-last-runs.json"

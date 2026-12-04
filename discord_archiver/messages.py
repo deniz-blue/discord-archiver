@@ -34,6 +34,8 @@ def is_quiet_archived_thread(channel, state):
 
 
 class MessageDownloader:
+    __slots__ = ('discord', 'archive', 'media', 'log', 'noticed', 'window_start', 'first_download_after')
+
     def __init__(self, discord, archive, media, now, recheck=timedelta(days=3), since=None, log=print):
         self.discord = discord
         self.archive = archive

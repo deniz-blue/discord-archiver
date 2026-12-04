@@ -6,6 +6,8 @@ THREAD_KINDS = (10, 11, 12)
 
 
 class FakeDiscord:
+    __slots__ = ('channels', 'messages', 'archived', 'calls', 'server_parts')
+
     def __init__(self):
         self.channels, self.messages, self.archived, self.calls = {}, {}, set(), []
         self.server_parts = {"roles": [{"id": "5", "name": "Mods"}], "emojis": [], "channels": []}

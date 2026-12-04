@@ -28,6 +28,8 @@ def message(content, days_ago=1):
 
 
 class RulesTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_rule_lines(self):
         self.assertEqual(str(parse_rule("456/123/* messages,media 1h")), "456/123/* messages,media 1h")
         self.assertEqual(str(parse_rule("456/123")), "456/123 5m")
@@ -60,6 +62,8 @@ class RulesTest(unittest.TestCase):
 
 
 class AutoTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'rule_files', 'discord')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"
@@ -116,6 +120,8 @@ class AutoTest(unittest.TestCase):
 
 
 class CredentialsTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_dotenv_lines(self):
         text = "# comment\nexport DISCORD_TOKEN='a b'\nTOKEN=\"c\"\nBOT_TOKEN=d # note\n\nnot a pair\n"
         self.assertEqual(parse_dotenv(text), {"DISCORD_TOKEN": "a b", "TOKEN": "c", "BOT_TOKEN": "d"})

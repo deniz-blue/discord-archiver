@@ -6,7 +6,7 @@ MISSING_TOKEN = (f"no token: put a bot token in {', '.join(BOT_TOKEN_NAMES)} "
                  f"(or a user token in {USER_TOKEN_NAME}), in the environment or ./.env")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Authorization:
     header: str
     is_user_token: bool

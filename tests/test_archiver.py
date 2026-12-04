@@ -26,6 +26,8 @@ def message(days_ago, content, number=0, edited=None, attachments=()):
 
 
 class ArchiverTest(unittest.TestCase):
+    __slots__ = ('folder', 'root', 'archive', 'media', 'downloads')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name) / "archive"

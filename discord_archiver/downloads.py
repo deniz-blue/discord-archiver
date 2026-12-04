@@ -8,6 +8,8 @@ from .settings import snapshot_server
 
 
 class Downloader:
+    __slots__ = ('discord', 'archive', 'now', 'log', 'selector', 'messages', 'account')
+
     def __init__(self, discord, archive, media, now, recheck=timedelta(days=3), since=None, log=print):
         self.discord = discord
         self.archive = archive

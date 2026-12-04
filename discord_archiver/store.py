@@ -56,6 +56,8 @@ def channel_without_volatile(channel):
 
 
 class Archive:
+    __slots__ = ('root', 'channel_folders')
+
     def __init__(self, root):
         self.root = Path(root)
         self.channel_folders = {}
@@ -180,6 +182,8 @@ def suffix_of(url, fallback):
 
 
 class MediaStore:
+    __slots___ = ('root', 'index_path', 'index', 'index_read_up_to', 'index_lock')
+
     def __init__(self, root):
         self.root = Path(root)
         self.index_path = self.root / "media.jsonl"

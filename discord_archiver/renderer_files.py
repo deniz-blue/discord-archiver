@@ -23,6 +23,8 @@ def fetch_url(url):
 
 
 class LocalRendererFiles:
+    __slots__ = ('folder',)
+
     def __init__(self, folder):
         self.folder = Path(folder)
 
@@ -32,6 +34,8 @@ class LocalRendererFiles:
 
 
 class LiveRendererFiles:
+    __slots__ = ('origin', 'fetch', 'cache')
+
     def __init__(self, origin=LIVE_RENDERER, fetch=fetch_url):
         self.origin = origin
         self.fetch = fetch

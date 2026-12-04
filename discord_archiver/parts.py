@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ServerPart:
     file_name: str
     api_path: str
@@ -25,7 +25,7 @@ NODE_KINDS_OF_PART = {
 
 
 class PartsError(ValueError):
-    pass
+    __slots__ = ()
 
 
 def expand_part(name):

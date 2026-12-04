@@ -8,6 +8,8 @@ CONTENT_SECURITY_POLICY = ("default-src 'self'; style-src 'self' 'unsafe-inline'
 
 
 class ArchiveRequestHandler(http.server.BaseHTTPRequestHandler):
+    __slots__ = ('site',)
+
     def __init__(self, *arguments, site, **keywords):
         self.site = site
         super().__init__(*arguments, **keywords)

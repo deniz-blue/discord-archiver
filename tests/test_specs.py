@@ -7,6 +7,8 @@ from fake_discord import GUILD, OTHER_GUILD, FakeDiscord
 
 
 class SpecParsingTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_bare_paths(self):
         for text, segments in [("456", ("456",)), ("456/123", ("456", "123")), ("456/123/*", ("456", "123", "*")),
                                ("456/*", ("456", "*")), ("456/*/*", ("456", "*", "*")), ("@me/50", ("@me", "50")),
@@ -42,6 +44,8 @@ class SpecParsingTest(unittest.TestCase):
 
 
 class SpecResolutionTest(unittest.TestCase):
+    __slots__ = ('discord',)
+
     def setUp(self):
         self.discord = FakeDiscord()
         self.discord.add_channel("1")
@@ -79,6 +83,8 @@ class SpecResolutionTest(unittest.TestCase):
 
 
 class PartsTest(unittest.TestCase):
+    __slots__ = ()
+
     def test_the_example_from_the_design(self):
         parts = parse_parts("messages,media,guild", parse_spec("456/123"))
         self.assertEqual(parts, {"messages", *MEDIA_PARTS, *SERVER_PARTS})

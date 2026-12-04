@@ -11,7 +11,7 @@ TIMER_SLACK = timedelta(seconds=30)
 
 
 class RuleError(ValueError):
-    pass
+    __slots__ = ()
 
 
 def parse_duration(text):
@@ -21,7 +21,7 @@ def parse_duration(text):
     return timedelta(seconds=int(match[1]) * UNIT_SECONDS[match[2]])
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Rule:
     spec: Spec
     parts: str = ""
