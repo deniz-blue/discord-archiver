@@ -1,7 +1,7 @@
 import mimetypes
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -42,7 +42,7 @@ def file_response(path):
 class ArchiveSite:
     __slots__ = ('root', 'archive', 'media', 'renderer_files', 'page_size', 'clock')
 
-    def __init__(self, root, renderer_files, page_size=100, clock=lambda: datetime.now(timezone.utc)):
+    def __init__(self, root, renderer_files, page_size=100, clock=lambda: datetime.now(UTC)):
         self.root = Path(root)
         self.archive = Archive(self.root)
         self.media = MediaStore(self.root)

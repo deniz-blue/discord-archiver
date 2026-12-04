@@ -3,7 +3,7 @@ import io
 import os
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -18,7 +18,7 @@ from discord_archiver.specs import SpecError
 from discord_archiver.store import Archive
 from fake_discord import GUILD, FakeDiscord
 
-NOW = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 TOKEN_NAMES = (*BOT_TOKEN_NAMES, USER_TOKEN_NAME)
 
 

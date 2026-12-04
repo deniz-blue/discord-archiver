@@ -4,7 +4,7 @@ import re
 import tempfile
 import threading
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from discord_archiver.renderer_files import LiveRendererFiles, LocalRendererFiles
@@ -12,7 +12,7 @@ from discord_archiver.server import local_server
 from discord_archiver.site import ArchiveSite
 from discord_archiver.store import Archive, MediaStore, append_jsonl, write_json
 
-NOW = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
 GUILD = "100"
 INPUT_SCRIPT = re.compile(r'<script type="application/json" id="renderer-input">(.*?)</script>', re.S)
 

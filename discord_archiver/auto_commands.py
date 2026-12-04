@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from .connection import connect
@@ -31,7 +31,7 @@ def add_auto_commands(commands, checked_duration):
     auto.add_parser("list", help="the rules and when each last ran").set_defaults(
         run=lambda arguments, root: print("\n".join(rule_list_lines(RuleFiles(root)))))
     auto.add_parser("update", help="run the rules that are due").set_defaults(
-        run=lambda arguments, root: sys.exit(1 if run_due_rules(connect(), root, datetime.now(timezone.utc)) else 0))
+        run=lambda arguments, root: sys.exit(1 if run_due_rules(connect(), root, datetime.now(UTC)) else 0))
     auto.add_parser("install-systemd", help="write a user timer that runs auto update every minute").set_defaults(
         run=install_systemd)
 
