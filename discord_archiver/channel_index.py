@@ -30,7 +30,7 @@ def channel_rows(channels):
 def channel_sections(channels, guild_names):
     guild_ids = sorted({channel["guild_id"] for channel in channels if channel.get("guild_id")}, key=int)
     guilds = [(guild_names.get(guild_id) or f"Server {guild_id}",
-               channel_rows(channel for channel in channels if channel.get("guild_id") == guild_id))
+               channel_rows([channel for channel in channels if channel.get("guild_id") == guild_id]))
               for guild_id in guild_ids]
     dms = [channel for channel in channels if not channel.get("guild_id")]
     return guilds + ([("Direct messages", channel_rows(dms))] if dms else [])
